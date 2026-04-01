@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Samia Anwer · high‑level 3D portfolio</title>
+    <!-- Font Awesome 6 (free) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Lenis smooth scroll (optional but keeps synergy) -->
+    <script src="https://unpkg.com/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
+    <!-- GSAP & ScrollTrigger -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        /* ----- RESET & GLOBAL ----- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+            cursor: none;
+        }
+        body {
+            background-color: #0b0710;
+            color: #f0ebff;
+            overflow-x: hidden;
+        }
+        /* custom purple glow cursor (advanced) */
+        .cursor-glow {
+            position: fixed;
+            width: 40px;
+            height: 40px;
+            background: radial-gradient(circle, #c47aff 0%, #a158ff 80%);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 40px 20px #b05eff, 0 0 80px 30px #8a3ff0;
+            mix-blend-mode: screen;
+            backdrop-filter: blur(1px);
+            transition: width 0.2s, height 0.2s, background 0.2s;
+            will-change: left, top;
+        }
+        /* loading screen */
+        .loading {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #120e1a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+            transition: opacity 1s ease, visibility 1s;
+        }
+        .loading-spinner {
+            width: 80px;
+            height: 80px;
+            border: 6px solid #2f2542;
+            border-top-color: #c08aff;
+            border-radius: 50%;
+            animation: spin 0.8s infinite cubic-bezier(0.6, 0.2, 0.4, 0.8);
+            box-shadow: 0 0 50px #b77aff;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .hidden { opacity: 0; visibility: hidden; }
+
+        /* sections */
+        section {
+            position: relative;
+            min-height: 100vh;
+            padding: 6rem 2rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            border-bottom: 1px solid rgba(170, 90, 255, 0.1);
+        }
+        .container {
+            max-width: 1300px;
+            margin: 0 auto;
+            width: 100%;
+            position: relative;
+            z-index: 5;
+        }
+        h2 {
+            font-size: 4rem;
+            font-weight: 700;
+            margin-bottom: 2.5rem;
+            background: linear-gradient(145deg, #f0e2ff, #cba6ff, #a56eff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.02em;
+            text-shadow: 0 0 20px #882eff55;
+        }
+        h3 {
+            font-size: 2.2rem;
+            font-weight: 600;
+            color: #dcc2ff;
+            margin-bottom: 1.2rem;
+        }
+
+        /* hero */
+        .hero-content {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 4rem;
+        }
+        .hero-text {
+            flex: 1 1 400px;
+        }
+        .hero-text h1 {
+            font-size: 5.5rem;
+            line-height: 1.1;
+            background: linear-gradient(to right, #fff5ff, #e0b9ff, #cd99ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 40px #a158ff;
+        }
+        .hero-text .tagline {
+            font-size: 1.9rem;
+            font-weight: 400;
+            color: #c6adff;
+            margin: 1.8rem 0;
+            border-left: 6px solid #c27aff;
+            padding-left: 2rem;
+        }
+        .hero-3d {
+            flex: 1 1 300px;
+            height: 550px;
+            border-radius: 50px;
+            overflow: hidden;
+            box-shadow: 0 30px 50px -20px #000, 0 0 0 2px #8235e0 inset;
+        }
+        #hero-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* about */
+        .about-text {
+            font-size: 1.6rem;
+            max-width: 1000px;
+            background: rgba(20, 10, 35, 0.6);
+            backdrop-filter: blur(12px);
+            padding: 3rem;
+            border-radius: 60px;
+            border: 1px solid rgba(190, 130, 255, 0.5);
+            box-shadow: 0 30px 60px -20px #6020c0;
+            line-height: 1.6;
+        }
+
+        /* skills canvas */
+        .skills-section {
+            position: relative;
+        }
+        #skills-canvas-container {
+            width: 100%;
+            height: 550px;
+            border-radius: 60px;
+            overflow: hidden;
+            border: 2px solid rgba(180, 100, 255, 0.6);
+            box-shadow: 0 0 70px #4d1f9e;
+        }
+
+        /* cards (education, projects, etc) */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2.5rem;
+            margin-top: 2rem;
+        }
+        .card {
+            background: rgba(25, 15, 40, 0.7);
+            backdrop-filter: blur(10px);
+            border-radius: 40px;
+            padding: 2rem;
+            border: 1px solid #733dd0;
+            transition: all 0.4s;
+            box-shadow: 0 20px 40px -20px #000;
+            transform: translateY(0);
+        }
+        .card:hover {
+            border-color: #cd9aff;
+            transform: translateY(-10px) scale(1.02);
+            box-shadow: 0 30px 60px #9747ff40;
+        }
+        .project-img {
+            height: 180px;
+            background: #2b1c3f;
+            border-radius: 30px;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #c9a9ff;
+            font-size: 1.3rem;
+            border: 2px dashed #b477ff;
+            background-image: radial-gradient(circle at 30% 30%, #3d2a55, #1e122c);
+        }
+        .chip-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin: 1.8rem 0;
+        }
+        .chip {
+            background: #2d1e44;
+            padding: 0.6rem 1.8rem;
+            border-radius: 60px;
+            font-size: 1.1rem;
+            border: 1px solid #b16eff;
+            color: #eddaff;
+            box-shadow: 0 5px 15px #572c9e;
+        }
+        .contact-info {
+            font-size: 1.4rem;
+            line-height: 2.7;
+            background: rgba(38, 22, 60, 0.7);
+            backdrop-filter: blur(10px);
+            border-radius: 50px;
+            padding: 2.5rem;
+        }
+        .contact-info i {
+            width: 45px;
+            color: #cd9eff;
+        }
+        footer {
+            padding: 2.5rem;
+            text-align: center;
+            background: #080513;
+        }
+        .social-links a {
+            color: #dbb5ff;
+            font-size: 2.3rem;
+            margin: 0 1.5rem;
+            transition: 0.3s;
+            display: inline-block;
+        }
+        .social-links a:hover {
+            color: white;
+            transform: scale(1.2) translateY(-5px);
+            text-shadow: 0 0 30px #c477ff;
+        }
+
+        /* FIXED 3D CHARACTER (larger, glowing) */
+        #fixed-character {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 260px;
+            height: 260px;
+            z-index: 9998;
+            pointer-events: none;
+            filter: drop-shadow(0 0 40px #b05eff) drop-shadow(0 0 80px #7f3fff);
+            animation: levitate 5s infinite alternate ease-in-out;
+        }
+        @keyframes levitate {
+            0% { transform: translateY(0px) rotate(0deg); }
+            100% { transform: translateY(-20px) rotate(2deg); }
+        }
+        @media (max-width: 700px) {
+            #fixed-character { width: 180px; height: 180px; bottom: 15px; right: 15px; }
+        }
+
+        /* reveal base (gsap will handle most, but we keep hidden until gsap) */
+        .gsap-reveal {
+            opacity: 0;
+            will-change: transform, opacity;
+        }
+    </style>
+</head>
+<body>
+    <div class="cursor-glow" id="cursor"></div>
+    <div class="loading" id="loading">
+        <div class="loading-spinner"></div>
+    </div>
+
+    <!-- FIXED 3D CHARACTER – stays during scroll -->
+    <canvas id="fixed-character"></canvas>
+
+    <!-- HERO SECTION -->
+    <section id="hero">
+        <div class="container hero-content">
+            <div class="hero-text">
+                <h1 class="gsap-reveal" id="hero-title">Samia Anwer</h1>
+                <div class="tagline gsap-reveal" id="hero-tagline">Web Developer & WordPress Designer</div>
+                <p class="gsap-reveal" id="hero-desc" style="font-size: 1.5rem; max-width: 550px;">Independent web developer passionate about building responsive and user-friendly websites.</p>
+            </div>
+            <div class="hero-3d gsap-reveal" id="hero-3d-container">
+                <canvas id="hero-canvas"></canvas>
+            </div>
+        </div>
+    </section>
+
+    <!-- ABOUT -->
+    <section id="about">
+        <div class="container">
+            <h2 class="gsap-reveal">About me</h2>
+            <div class="about-text gsap-reveal" id="about-text">
+                “I’m an independent web developer with a strong background in building responsive and user-friendly websites using HTML, CSS and JavaScript. I’m passionate about front-end development and constantly exploring new technologies to improve user experience.”
+            </div>
+        </div>
+    </section>
+
+    <!-- SKILLS -->
+    <section id="skills" class="skills-section">
+        <div class="container">
+            <h2 class="gsap-reveal">Skills</h2>
+            <div id="skills-canvas-container" class="gsap-reveal">
+                <canvas id="skills-canvas"></canvas>
+            </div>
+        </div>
+    </section>
+
+
+
+    <!-- EXPERIENCE -->
+    <section id="experience">
+        <div class="container">
+            <h2 class="gsap-reveal">Experience</h2>
+            <div class="card gsap-reveal" style="max-width: 700px;">
+                <h3>WordPress (Elementor, Bricks Builder) & HTML, CSS, JS</h3>
+                <p style="font-size: 1.4rem; color: #ccaaff;">2024 – 2025</p>
+                <p style="margin-top: 1.5rem; font-size: 1.2rem;">Currently looking for my first professional internship opportunity.</p>
+            </div>
+        </div>
+    </section>
+
+
+
+    <!-- PROJECTS -->
+    <section id="projects">
+        <div class="container">
+            <h2 class="gsap-reveal">Projects</h2>
+            <div class="grid">
+                <div class="card gsap-reveal">
+                    <div class="project-img"><i class="fas fa-cart-shopping" style="font-size:4rem; color:#c79aff;"></i> Shoply</div>
+                    <h3>E‑commerce Store</h3>
+                    <p>WordPress + Elementor, custom product filters, responsive.</p>
+                </div>
+                <div class="card gsap-reveal">
+                    <div class="project-img"><i class="fas fa-cloud-sun" style="font-size:4rem; color:#c79aff;"></i> Weather App</div>
+                    <h3>Vanilla JS weather</h3>
+                    <p>OpenWeather API, geolocation, smooth animations.</p>
+                </div>
+                <div class="card gsap-reveal">
+                    <div class="project-img"><i class="fas fa-cube" style="font-size:4rem; color:#c79aff;"></i> 3D Portfolio</div>
+                    <h3>Interactive 3D design</h3>
+                    <p>Three.js + GSAP, custom character, physics balls.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CONTACT -->
+    <section id="contact">
+        <div class="container">
+            <h2 class="gsap-reveal">Contact</h2>
+            <div class="contact-info gsap-reveal">
+                <p><i class="fas fa-user"></i> Samia Anwer</p>
+                <p><i class="fas fa-envelope"></i> itss86692@gmail.com</p>
+                <p><i class="fas fa-phone-alt"></i> 03055900649</p>
+                <p><i class="fas fa-map-marker-alt"></i> Wahdat Colony Taxila</p>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <div class="social-links">
+            <a href="#"><i class="fab fa-github"></i></a>
+            <a href="#"><i class="fab fa-linkedin-in"></i></a>
+            <a href="#"><i class="fas fa-envelope"></i></a>
+        </div>
+        <p style="margin-top:2rem; color:#b292dd;">© 2025 Samia Anwer – high‑level 3D portfolio</p>
+    </footer>
+
+    <script>
+        (function() {
+            // ---------- LOADING ----------
+            const loading = document.getElementById('loading');
+            window.addEventListener('load', () => {
+                setTimeout(() => loading.classList.add('hidden'), 600);
+            });
+
+            // ---------- CUSTOM CURSOR ----------
+            const cursor = document.getElementById('cursor');
+            document.addEventListener('mousemove', (e) => {
+                cursor.style.left = e.clientX + 'px';
+                cursor.style.top = e.clientY + 'px';
+                cursor.style.width = '46px';
+                cursor.style.height = '46px';
+                setTimeout(() => {
+                    cursor.style.width = '40px';
+                    cursor.style.height = '40px';
+                }, 100);
+            });
+            document.addEventListener('mouseleave', () => cursor.style.opacity = '0');
+            document.addEventListener('mouseenter', () => cursor.style.opacity = '1');
+
+            // ---------- SMOOTH SCROLL (LENIS) + GSAP SCROLLTRIGGER ----------
+            const lenis = new Lenis({ duration: 1.5, easing: t => Math.min(1, 1.001 - Math.pow(2, -10 * t)) });
+            lenis.on('scroll', ScrollTrigger.update);
+            gsap.ticker.add((time) => lenis.raf(time * 1000));
+            gsap.ticker.lagSmoothing(0);
+
+            // ---------- THREE.JS: HERO CHARACTER (face follows mouse) ----------
+            const heroCanvas = document.getElementById('hero-canvas');
+            const heroScene = new THREE.Scene();
+            heroScene.background = new THREE.Color(0x0b0710);
+            const heroCamera = new THREE.PerspectiveCamera(45, heroCanvas.clientWidth / heroCanvas.clientHeight, 0.1, 1000);
+            heroCamera.position.set(0, 1.5, 6);
+            const heroRenderer = new THREE.WebGLRenderer({ canvas: heroCanvas, alpha: false, antialias: true });
+            heroRenderer.setSize(heroCanvas.clientWidth, heroCanvas.clientHeight);
+            heroRenderer.setPixelRatio(window.devicePixelRatio);
+            heroRenderer.shadowMap.enabled = true;
+
+            // Lights
+            const ambient = new THREE.AmbientLight(0x404075);
+            heroScene.add(ambient);
+            const dirLight = new THREE.DirectionalLight(0xfff5f0, 1.2);
+            dirLight.position.set(3, 5, 4);
+            heroScene.add(dirLight);
+            const purpleLight = new THREE.PointLight(0xba7aff, 2, 10);
+            purpleLight.position.set(0, 2, 3);
+            heroScene.add(purpleLight);
+            // fill light
+            const fillLight = new THREE.PointLight(0x8460cc, 1);
+            fillLight.position.set(-2, 1, 4);
+            heroScene.add(fillLight);
+
+            // Character
+            const heroChar = new THREE.Group();
+            // head (smooth)
+            const headGeo = new THREE.SphereGeometry(1.25, 48, 48);
+            const headMat = new THREE.MeshStandardMaterial({ color: 0xffcfb3, emissive: 0x2a1a3a, roughness: 0.25, metalness: 0.1 });
+            const head = new THREE.Mesh(headGeo, headMat);
+            head.scale.set(1, 1.1, 0.9);
+            heroChar.add(head);
+            // eyes white
+            const eyeGeo = new THREE.SphereGeometry(0.32, 32);
+            const eyeMat = new THREE.MeshStandardMaterial({ color: 0xffffff });
+            const leftEye = new THREE.Mesh(eyeGeo, eyeMat);
+            leftEye.position.set(-0.5, 0.3, 1.1);
+            const rightEye = new THREE.Mesh(eyeGeo, eyeMat);
+            rightEye.position.set(0.5, 0.3, 1.1);
+            heroChar.add(leftEye); heroChar.add(rightEye);
+            // pupils
+            const pupilGeo = new THREE.SphereGeometry(0.17, 24);
+            const pupilMat = new THREE.MeshStandardMaterial({ color: 0x0a0515 });
+            const leftPupil = new THREE.Mesh(pupilGeo, pupilMat);
+            leftPupil.position.set(-0.5, 0.3, 1.35);
+            const rightPupil = new THREE.Mesh(pupilGeo, pupilMat);
+            rightPupil.position.set(0.5, 0.3, 1.35);
+            heroChar.add(leftPupil); heroChar.add(rightPupil);
+            // mouth
+            const mouthGeo = new THREE.TorusGeometry(0.35, 0.06, 10, 40, Math.PI);
+            const mouthMat = new THREE.MeshStandardMaterial({ color: 0xbb5577 });
+            const mouth = new THREE.Mesh(mouthGeo, mouthMat);
+            mouth.rotation.z = 0.15; mouth.rotation.x = 0.15; mouth.position.set(0, -0.25, 1.2);
+            heroChar.add(mouth);
+            // hat
+            const hatGeo = new THREE.ConeGeometry(0.85, 0.45, 12);
+            const hatMat = new THREE.MeshStandardMaterial({ color: 0xac6eff, emissive: 0x351d55 });
+            const hat = new THREE.Mesh(hatGeo, hatMat);
+            hat.position.set(0, 1.35, 0.2);
+            heroChar.add(hat);
+            // glasses (optional for style)
+            const glassGeo = new THREE.TorusGeometry(0.38, 0.03, 8, 30, Math.PI*2);
+            const glassMat = new THREE.MeshStandardMaterial({ color: 0xccaaff, emissive: 0x221033 });
+            const leftGlass = new THREE.Mesh(glassGeo, glassMat);
+            leftGlass.position.set(-0.5, 0.35, 1.2); leftGlass.rotation.y = 0; leftGlass.rotation.x = 0; leftGlass.rotation.z = 0;
+            heroChar.add(leftGlass);
+            const rightGlass = new THREE.Mesh(glassGeo, glassMat);
+            rightGlass.position.set(0.5, 0.35, 1.2);
+            heroChar.add(rightGlass);
+            heroScene.add(heroChar);
+
+            const mouse = { x: 0, y: 0 };
+            window.addEventListener('mousemove', (e) => {
+                mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+                mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+            });
+
+            function animateHero() {
+                requestAnimationFrame(animateHero);
+                const maxMove = 0.2;
+                const tx = mouse.x * maxMove;
+                const ty = mouse.y * maxMove * 0.4;
+                leftPupil.position.set(-0.5 + tx, 0.3 + ty, 1.35);
+                rightPupil.position.set(0.5 + tx, 0.3 + ty, 1.35);
+                heroChar.rotation.y = mouse.x * 0.25;
+                heroChar.rotation.x = mouse.y * 0.15;
+                heroRenderer.render(heroScene, heroCamera);
+            }
+            animateHero();
+
+            // ---------- FIXED 3D CHARACTER (persistent, high detail) ----------
+            const fixedCanvas = document.getElementById('fixed-character');
+            const fixedScene = new THREE.Scene();
+            fixedScene.background = null;
+            const fixedCamera = new THREE.PerspectiveCamera(45, 1, 0.1, 1000);
+            fixedCamera.position.set(0, 1.2, 5);
+            const fixedRenderer = new THREE.WebGLRenderer({ canvas: fixedCanvas, alpha: true, antialias: true });
+            fixedRenderer.setSize(260, 260);
+            fixedRenderer.setPixelRatio(window.devicePixelRatio);
+
+            // Lights for fixed
+            const fAmbient = new THREE.AmbientLight(0x505099);
+            fixedScene.add(fAmbient);
+            const fLight = new THREE.DirectionalLight(0xffeefc, 1.4);
+            fLight.position.set(1, 2, 3);
+            fixedScene.add(fLight);
+            const fPurple = new THREE.PointLight(0xc27aff, 1.5);
+            fPurple.position.set(0, 1, 3);
+            fixedScene.add(fPurple);
+
+            // Fixed character group (similar but more stylized)
+            const fixedChar = new THREE.Group();
+            // head
+            const fHead = new THREE.Mesh(new THREE.SphereGeometry(1.15, 40), new THREE.MeshStandardMaterial({ color: 0xffcfb3, emissive: 0x221533 }));
+            fHead.scale.set(1, 1.1, 0.9);
+            fixedChar.add(fHead);
+            // eyes white
+            const fEyeL = new THREE.Mesh(new THREE.SphereGeometry(0.28, 24), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+            fEyeL.position.set(-0.45, 0.3, 1.05);
+            const fEyeR = new THREE.Mesh(new THREE.SphereGeometry(0.28, 24), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+            fEyeR.position.set(0.45, 0.3, 1.05);
+            fixedChar.add(fEyeL); fixedChar.add(fEyeR);
+            // pupils
+            const fPupilL = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16), new THREE.MeshStandardMaterial({ color: 0x070311 }));
+            fPupilL.position.set(-0.45, 0.3, 1.22);
+            const fPupilR = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16), new THREE.MeshStandardMaterial({ color: 0x070311 }));
+            fPupilR.position.set(0.45, 0.3, 1.22);
+            fixedChar.add(fPupilL); fixedChar.add(fPupilR);
+            // mouth
+            const fMouth = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.05, 8, 24, Math.PI), new THREE.MeshStandardMaterial({ color: 0xb7496b }));
+            fMouth.rotation.z = 0.2; fMouth.rotation.x = 0.1; fMouth.position.set(0, -0.2, 1.1);
+            fixedChar.add(fMouth);
+            // hat
+            const fHat = new THREE.Mesh(new THREE.ConeGeometry(0.7, 0.35, 8), new THREE.MeshStandardMaterial({ color: 0xb26eff, emissive: 0x281b40 }));
+            fHat.position.set(0, 1.3, 0.2);
+            fixedChar.add(fHat);
+            fixedScene.add(fixedChar);
+
+            function animateFixed() {
+                requestAnimationFrame(animateFixed);
+                const maxF = 0.18;
+                const fx = mouse.x * maxF;
+                const fy = mouse.y * maxF * 0.5;
+                fPupilL.position.set(-0.45 + fx, 0.3 + fy, 1.22);
+                fPupilR.position.set(0.45 + fx, 0.3 + fy, 1.22);
+                fixedChar.rotation.y = mouse.x * 0.2;
+                fixedChar.rotation.x = mouse.y * 0.1;
+                fixedRenderer.render(fixedScene, fixedCamera);
+            }
+            animateFixed();
+
+            // ---------- SKILLS BALLS (physics same as before, enhanced) ----------
+            const skillsCanvas = document.getElementById('skills-canvas');
+            const container = document.getElementById('skills-canvas-container');
+            const sceneSkills = new THREE.Scene();
+            sceneSkills.background = new THREE.Color(0x0b0710);
+            const cameraSkills = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
+            cameraSkills.position.set(0, 2, 12);
+            const rendererSkills = new THREE.WebGLRenderer({ canvas: skillsCanvas, antialias: true });
+            rendererSkills.setSize(container.clientWidth, container.clientHeight);
+            rendererSkills.setPixelRatio(window.devicePixelRatio);
+
+            const lightS1 = new THREE.PointLight(0xbf7aff, 2);
+            lightS1.position.set(3, 5, 5);
+            sceneSkills.add(lightS1);
+            const lightS2 = new THREE.PointLight(0x6d3bc0, 1.5);
+            lightS2.position.set(-3, 2, 5);
+            sceneSkills.add(lightS2);
+            sceneSkills.add(new THREE.AmbientLight(0x352b4d));
+
+            const skillNames = ['WordPress','Elementor','Bricks','HTML','CSS','JavaScript','Web Dev','Video Edit','Team Player'];
+            const spheres = [];
+            skillNames.forEach((name, i) => {
+                const canvas = document.createElement('canvas');
+                canvas.width = 128; canvas.height = 128;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#1b1130';
+                ctx.fillRect(0, 0, 128, 128);
+                ctx.font = 'bold 20px "Inter", sans-serif';
+                ctx.fillStyle = '#e5ceff';
+                ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText(name, 64, 64);
+                ctx.strokeStyle = '#c288ff'; ctx.lineWidth = 5;
+                ctx.beginPath(); ctx.arc(64, 64, 58, 0, 2*Math.PI); ctx.stroke();
+                const texture = new THREE.CanvasTexture(canvas);
+                const material = new THREE.MeshStandardMaterial({ map: texture, emissive: 0x2a1a44 });
+                const geometry = new THREE.SphereGeometry(1.2, 48, 48);
+                const sphere = new THREE.Mesh(geometry, material);
+                const angle = (i / skillNames.length) * Math.PI * 2;
+                const radius = 4.2;
+                sphere.position.x = Math.cos(angle) * radius + (Math.random()-0.5)*1.0;
+                sphere.position.y = Math.sin(angle*2) * 2.5 + (Math.random()-0.5)*1.0;
+                sphere.position.z = (Math.random()-0.5)*2.2;
+                sphere.userData = {
+                    basePos: sphere.position.clone(),
+                    velocity: new THREE.Vector3(),
+                };
+                spheres.push(sphere);
+                sceneSkills.add(sphere);
+            });
+
+            const mouse3D = new THREE.Vector3();
+            const raycaster = new THREE.Raycaster();
+            const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+            const mouseVec = new THREE.Vector2();
+            container.addEventListener('mousemove', (e) => {
+                const rect = container.getBoundingClientRect();
+                mouseVec.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+                mouseVec.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+                raycaster.setFromCamera(mouseVec, cameraSkills);
+                raycaster.ray.intersectPlane(plane, mouse3D);
+                if (!mouse3D) return;
+                spheres.forEach(s => {
+                    const dist = s.position.distanceTo(mouse3D);
+                    if (dist < 4.2) {
+                        const force = 0.022 * (1 - dist / 4.2);
+                        const dir = s.position.clone().sub(mouse3D).normalize();
+                        s.userData.velocity.add(dir.multiplyScalar(force));
+                    }
+                });
+            });
+
+            function animateSkills() {
+                requestAnimationFrame(animateSkills);
+                spheres.forEach(s => {
+                    const toBase = s.userData.basePos.clone().sub(s.position);
+                    const spring = toBase.multiplyScalar(0.009);
+                    s.userData.velocity.add(spring);
+                    s.userData.velocity.multiplyScalar(0.96);
+                    s.position.add(s.userData.velocity);
+                    s.rotation.x += 0.012; s.rotation.y += 0.018;
+                });
+                rendererSkills.render(sceneSkills, cameraSkills);
+            }
+            animateSkills();
+
+            // ---------- GSAP PROFESSIONAL ANIMATIONS (ScrollTrigger) ----------
+            gsap.registerPlugin(ScrollTrigger);
+
+            // reveal elements with stagger and elegant fades
+            const revealElements = document.querySelectorAll('.gsap-reveal');
+            revealElements.forEach((el, i) => {
+                gsap.fromTo(el, 
+                    { y: 80, opacity: 0, scale: 0.95 },
+                    {
+                        y: 0,
+                        opacity: 1,
+                        scale: 1,
+                        duration: 1.2,
+                        ease: 'power3.out',
+                        scrollTrigger: {
+                            trigger: el,
+                            start: 'top 85%',
+                            toggleActions: 'play none none reverse',
+                        }
+                    }
+                );
+            });
+
+            // Hero title special effect (glow + word stagger)
+            const heroTitle = document.getElementById('hero-title');
+            const heroTag = document.getElementById('hero-tagline');
+            const heroDesc = document.getElementById('hero-desc');
+            const hero3d = document.getElementById('hero-3d-container');
+            gsap.fromTo(heroTitle, { textShadow: '0 0 0px #a55aff' }, { textShadow: '0 0 40px #d08aff', duration: 2, repeat: -1, yoyo: true, ease: 'sine.inOut' });
+
+            // stagger hero children
+            gsap.fromTo([heroTitle, heroTag, heroDesc, hero3d], 
+                { y: 60, opacity: 0 },
+                { y: 0, opacity: 1, stagger: 0.2, duration: 1.2, ease: 'back.out(1.2)', scrollTrigger: { trigger: '#hero', start: 'top 70%' } }
+            );
+
+            // About card parallax
+            gsap.fromTo('#about-text', 
+                { backgroundPosition: '0% 0%' },
+                { backgroundPosition: '100% 100%', duration: 2, scrollTrigger: { trigger: '#about', scrub: 1 } }
+            );
+
+            // Skills canvas glow
+            gsap.to('#skills-canvas-container', {
+                boxShadow: '0 0 100px #ac6eff',
+                duration: 2,
+                scrollTrigger: { trigger: '#skills', start: 'top center', toggleActions: 'play none none reverse' }
+            });
+
+            // Cards stagger inside grids
+            gsap.from('.grid .card', {
+                scrollTrigger: { trigger: '#education', start: 'top 80%' },
+                y: 100,
+                opacity: 0,
+                duration: 0.9,
+                stagger: 0.15,
+                ease: 'power2.out'
+            });
+
+            // Hobbies chips bounce
+            gsap.from('.chip', {
+                scrollTrigger: { trigger: '#hobbies-lang', start: 'top 80%' },
+                scale: 0,
+                rotation: 15,
+                stagger: 0.1,
+                duration: 0.7,
+                ease: 'back.out(2)'
+            });
+
+            // Fixed character subtle GSAP scale on scroll
+            gsap.to('#fixed-character', {
+                scale: 1.1,
+                duration: 2,
+                scrollTrigger: { trigger: 'body', start: 'top top', end: 'bottom bottom', scrub: 1 }
+            });
+
+            // ---------- RESIZE HANDLER ----------
+            window.addEventListener('resize', () => {
+                // hero
+                const hw = heroCanvas.clientWidth;
+                const hh = heroCanvas.clientHeight;
+                heroRenderer.setSize(hw, hh);
+                heroCamera.aspect = hw / hh;
+                heroCamera.updateProjectionMatrix();
+                // skills
+                const w = container.clientWidth;
+                const h = container.clientHeight;
+                rendererSkills.setSize(w, h);
+                cameraSkills.aspect = w / h;
+                cameraSkills.updateProjectionMatrix();
+                // fixed
+                const size = Math.min(260, window.innerWidth * 0.22);
+                fixedRenderer.setSize(size, size);
+            });
+            window.dispatchEvent(new Event('resize'));
+        })();
+    </script>
+</body>
+</html>
